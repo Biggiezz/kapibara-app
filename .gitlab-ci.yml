@@ -1,0 +1,48 @@
+image: ghcr.io/cirruslabs/flutter:3.32.8
+
+variables:
+  FLUTTER_VERSION: "3.32.8"
+  FVM_CACHE_PATH: "$CI_PROJECT_DIR/.fvm"
+  PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .fvm/
+    - .pub-cache/
+
+stages:
+  - setup
+  - analyze
+  - test
+
+before_script:
+  - dart pub global activate fvm
+  - export PATH="$PATH:$HOME/.pub-cache/bin"
+  - fvm install $FLUTTER_VERSION
+  - fvm use $FLUTTER_VERSION --force
+  - fvm flutter --version
+
+pub_get:
+  stage: setup
+  script:
+    - fvm flutter pub get
+  artifacts:
+    paths:
+      - .dart_tool/
+      - pubspec.lock
+    expire_in: 1 hour
+
+analyze:
+  stage: analyze
+  dependencies:
+    - pub_get
+  script:
+    - fvm flutter analyze
+
+test:
+  stage: test
+  dependencies:
+    - pub_get
+  script:
+    - fvm flutter test
